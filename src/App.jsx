@@ -4,7 +4,12 @@ import { Scanner } from '@yudiel/react-qr-scanner';
 
 function App() {
   const [user, setUser] = useState(null);
-  const [vista, setVista] = useState(() => window.location.search.includes('tienda=true') ? 'tienda' : 'login');
+  const [vista, setVista] = useState(() => {
+    const qs = window.location.search;
+    if (qs.includes('tienda=true')) return 'tienda';
+    if (qs.includes('staff=true')) return 'login';
+    return 'inicio';
+  });
   const [loading, setLoading] = useState(false);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   
@@ -87,19 +92,74 @@ function App() {
   const [telWeb, setTelWeb] = useState('');
   const [boxSeleccionado, setBoxSeleccionado] = useState(null);
   const [errorPago, setErrorPago] = useState(false);
+  const [historiasWeb, setHistoriasWeb] = useState([]);
+  const [historiaActivaIdx, setHistoriaActivaIdx] = useState(null);
+  const [tituloHistoria, setTituloHistoria] = useState('');
+  const [nombreFiestaWeb, setNombreFiestaWeb] = useState('');
 
   const ordenarBoxes = (arr) => {
-    const configRow = (arr || []).find(b => b.nombre === '__FONDO_QR__');
+    const lista = arr || [];
+    const configRow = lista.find(b => b.nombre === '__FONDO_QR__');
     if (configRow && configRow.imagen_url) {
       setPlantillaQrUrl(configRow.imagen_url);
     }
-    return [...(arr || [])]
-      .filter(b => b.nombre !== '__FONDO_QR__')
+    const historias = lista
+      .filter(b => b.nombre && b.nombre.startsWith('__HISTORIA__'))
+      .sort((a, b) => b.id - a.id);
+    setHistoriasWeb(historias);
+    return [...lista]
+      .filter(b => b.nombre !== '__FONDO_QR__' && !(b.nombre && b.nombre.startsWith('__HISTORIA__')))
       .sort((a, b) => {
         const numA = parseInt((a.nombre.match(/\d+/) || [0])[0]);
         const numB = parseInt((b.nombre.match(/\d+/) || [0])[0]);
         return numA - numB;
       });
+  };
+
+  const subirHistoriaWeb = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const etiqueta = (tituloHistoria.trim() || 'GJBROSS').toUpperCase().slice(0, 16);
+    setLoading(true);
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = async () => {
+        const maxW = 720;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        const dataUrl = c.toDataURL('image/jpeg', 0.8);
+        const { error } = await supabase.from('boxes_web').insert([{
+          nombre: '__HISTORIA__' + Date.now(),
+          descripcion: etiqueta,
+          precio: 0,
+          imagen_url: dataUrl,
+          stock: 0
+        }]);
+        if (error) {
+          alert('❌ Error al subir historia: ' + error.message);
+        } else {
+          setTituloHistoria('');
+          const { data: bData } = await supabase.from('boxes_web').select('*');
+          if (bData) setBoxesWeb(ordenarBoxes(bData));
+          alert('✅ ¡Historia publicada en la portada!');
+        }
+        setLoading(false);
+        e.target.value = '';
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const borrarHistoriaWeb = async (id) => {
+    if (!window.confirm('¿Eliminar esta historia de la portada?')) return;
+    await supabase.from('boxes_web').delete().eq('id', id);
+    setHistoriasWeb(prev => prev.filter(h => h.id !== id));
   };
 
   const subirPlantillaQr = (e) => {
@@ -297,11 +357,16 @@ function App() {
   useEffect(() => {
     const getWebData = async () => {
       const { data } = await supabase.from('sesiones').select('*').eq('estado', 'abierta').order('id', { ascending: false }).limit(1);
-      if(data && data[0]) setPreciosWeb({general: data[0].precio_general || 5000, vip: data[0].precio_vip || 10000});
+      if(data && data[0]) {
+        setPreciosWeb({general: data[0].precio_general || 5000, vip: data[0].precio_vip || 10000});
+        setNombreFiestaWeb(data[0].nombre_fiesta || '');
+      } else {
+        setNombreFiestaWeb('');
+      }
       const { data: bData } = await supabase.from('boxes_web').select('*');
       if(bData) setBoxesWeb(ordenarBoxes(bData));
     };
-    if(vista === 'tienda') getWebData();
+    if(vista === 'tienda' || vista === 'inicio' || vista === 'admin') getWebData();
   }, [vista]);
 
   useEffect(() => {
@@ -923,12 +988,190 @@ function App() {
     );
   }
 
+  if (vista === 'inicio') {
+    const historiaActual = historiaActivaIdx !== null ? historiasWeb[historiaActivaIdx] : null;
+    const irATienda = () => {
+      setHistoriaActivaIdx(null);
+      setVista('tienda');
+      window.history.replaceState({}, document.title, '/?tienda=true');
+    };
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-gray-950 via-gray-900 to-black text-white flex flex-col">
+        {historiaActual && (
+          <div className="fixed inset-0 z-50 bg-black/95 flex flex-col items-center justify-center p-3 select-none" onClick={() => setHistoriaActivaIdx(null)}>
+            <div className="w-full max-w-md flex flex-col h-full max-h-[92vh] relative" onClick={e => e.stopPropagation()}>
+              <div className="flex gap-1.5 mb-3 px-1">
+                {historiasWeb.map((h, i) => (
+                  <div key={h.id} className="h-1 flex-1 rounded-full bg-white/25 overflow-hidden">
+                    <div className={`h-full rounded-full transition-all ${i <= historiaActivaIdx ? 'bg-white w-full' : 'w-0'}`} />
+                  </div>
+                ))}
+              </div>
+              <div className="flex items-center justify-between px-1 mb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-600 p-[2px]">
+                    <div className="w-full h-full rounded-full bg-black flex items-center justify-center text-[9px] font-black tracking-tighter">GJ</div>
+                  </div>
+                  <div>
+                    <p className="text-xs font-black tracking-wider uppercase">{historiaActual.descripcion || 'GJBROSS'}</p>
+                    <p className="text-[10px] text-gray-400">@gjbross.clo</p>
+                  </div>
+                </div>
+                <button onClick={() => setHistoriaActivaIdx(null)} className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white font-black text-lg flex items-center justify-center">✕</button>
+              </div>
+              <div className="relative flex-1 flex items-center justify-center overflow-hidden rounded-2xl bg-gray-950 border border-gray-800">
+                <img src={historiaActual.imagen_url} alt={historiaActual.descripcion || 'Historia GJBROSS'} className="max-h-full max-w-full object-contain" />
+                <button
+                  type="button"
+                  aria-label="Anterior"
+                  onClick={() => setHistoriaActivaIdx(prev => (prev > 0 ? prev - 1 : 0))}
+                  className="absolute inset-y-0 left-0 w-1/3 bg-transparent"
+                />
+                <button
+                  type="button"
+                  aria-label="Siguiente"
+                  onClick={() => setHistoriaActivaIdx(prev => (prev + 1 < historiasWeb.length ? prev + 1 : null))}
+                  className="absolute inset-y-0 right-0 w-2/3 bg-transparent"
+                />
+              </div>
+              <button onClick={irATienda} className="mt-3 w-full bg-gradient-to-r from-[#009EE3] to-purple-600 hover:opacity-95 text-white font-black py-3.5 rounded-xl uppercase text-sm tracking-wider shadow-xl transition active:scale-95">
+                🎫 Entrar a la Boletería Online
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="w-full max-w-xl mx-auto px-4 pt-8 pb-10 flex-1 flex flex-col gap-6">
+          {/* Hero / Encabezado */}
+          <div className="text-center flex flex-col items-center">
+            <div className="w-24 h-24 rounded-full bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-600 p-[3px] shadow-[0_0_30px_rgba(168,85,247,0.45)] mb-4">
+              <div className="w-full h-full rounded-full bg-black flex flex-col items-center justify-center border border-gray-800">
+                <span className="text-sm font-black tracking-[0.2em] text-white">GJBROSS</span>
+                <span className="text-[7px] text-gray-400 tracking-widest mt-0.5">+18 CLUB</span>
+              </div>
+            </div>
+            <h1 className="text-4xl sm:text-5xl font-black tracking-[0.2em] uppercase text-white drop-shadow-lg">GJBROSS</h1>
+            <p className="text-xs sm:text-sm text-gray-300 mt-2">A falta de amor, amigos, joda y alcohol 🫶</p>
+            {nombreFiestaWeb ? (
+              <div className="mt-3 inline-flex items-center gap-2 bg-green-950/70 border border-green-500/40 text-green-300 px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-wider">
+                <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+                {nombreFiestaWeb}
+              </div>
+            ) : (
+              <div className="mt-3 inline-flex items-center gap-2 bg-purple-950/60 border border-purple-500/30 text-purple-300 px-4 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-widest">
+                Discoteca &amp; Club Nocturno • Clorinda
+              </div>
+            )}
+          </div>
+
+          {/* Barra de Historias estilo IG */}
+          <div className="bg-gray-900/70 border border-gray-800 rounded-2xl p-3.5">
+            <div className="flex items-center justify-between mb-2.5 px-1">
+              <span className="text-[11px] font-black uppercase tracking-widest text-gray-400">✨ Novedades &amp; Historias</span>
+              <span className="text-[10px] text-purple-400 font-bold">{historiasWeb.length > 0 ? 'Tocá para ver' : '@gjbross.clo'}</span>
+            </div>
+            <div className="flex gap-3.5 overflow-x-auto pb-1">
+              {historiasWeb.map((h, idx) => (
+                <button key={h.id} onClick={() => setHistoriaActivaIdx(idx)} className="flex flex-col items-center gap-1.5 shrink-0 group">
+                  <div className="w-16 h-16 rounded-full bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-600 p-[2.5px] group-active:scale-95 transition">
+                    <div className="w-full h-full rounded-full bg-black p-[2px] overflow-hidden">
+                      <img src={h.imagen_url} alt={h.descripcion || 'Historia'} className="w-full h-full object-cover rounded-full" />
+                    </div>
+                  </div>
+                  <span className="text-[10px] font-bold text-gray-200 uppercase max-w-[68px] truncate">{h.descripcion || 'NOVEDAD'}</span>
+                </button>
+              ))}
+              <a href="https://www.instagram.com/gjbross.clo/" target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-1.5 shrink-0 group">
+                <div className="w-16 h-16 rounded-full bg-gradient-to-tr from-amber-400 via-fuchsia-500 to-indigo-600 p-[2.5px] group-active:scale-95 transition">
+                  <div className="w-full h-full rounded-full bg-gray-950 flex flex-col items-center justify-center border-2 border-black">
+                    <span className="text-lg">📸</span>
+                    <span className="text-[8px] font-black uppercase text-pink-300">IG LIVE</span>
+                  </div>
+                </div>
+                <span className="text-[10px] font-bold text-gray-300 max-w-[68px] truncate">@gjbross.clo</span>
+              </a>
+            </div>
+          </div>
+
+          {/* Botón Principal: Tienda / Boletería Online */}
+          <button
+            onClick={irATienda}
+            className="w-full relative overflow-hidden rounded-3xl p-6 text-left bg-gradient-to-r from-[#009EE3] via-indigo-600 to-purple-600 shadow-[0_0_35px_rgba(0,158,227,0.35)] hover:brightness-110 transition active:scale-[0.98] border border-white/20"
+          >
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <span className="inline-block bg-black/30 text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full mb-2">Acceso Oficial QR</span>
+                <h2 className="text-2xl font-black uppercase tracking-wide text-white leading-tight">🎫 Entrar a la Tienda</h2>
+                <p className="text-xs text-white/90 font-semibold mt-1">Entradas QR • Conservadora + 6 Entradas • Boxes VIP</p>
+              </div>
+              <span className="text-3xl font-black text-white/90 shrink-0">→</span>
+            </div>
+          </button>
+
+          {/* Ventana de Instagram @gjbross.clo */}
+          <div className="bg-gray-900/90 border border-gray-800 rounded-3xl overflow-hidden shadow-2xl">
+            <div className="px-4 py-3.5 border-b border-gray-800 flex items-center justify-between gap-2 bg-gray-950/80">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-8 h-8 rounded-full bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-600 flex items-center justify-center text-sm shrink-0">📸</span>
+                <div className="min-w-0">
+                  <p className="text-xs font-black text-white truncate">@gjbross.clo</p>
+                  <p className="text-[10px] text-gray-400">Fotos, reels e historias oficiales</p>
+                </div>
+              </div>
+              <a
+                href="https://www.instagram.com/gjbross.clo/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0 bg-gradient-to-r from-pink-600 to-purple-600 hover:opacity-90 text-white text-[11px] font-black uppercase px-3.5 py-2 rounded-xl transition active:scale-95"
+              >
+                Ver Instagram
+              </a>
+            </div>
+            <div className="bg-white">
+              <iframe
+                src="https://www.instagram.com/gjbross.clo/embed"
+                title="Instagram oficial GJBROSS"
+                className="w-full h-[470px] border-0 block"
+                loading="lazy"
+                allowTransparency="true"
+              />
+            </div>
+            <a
+              href="https://www.instagram.com/gjbross.clo/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block text-center py-3 text-[11px] font-bold text-gray-400 hover:text-white bg-gray-950/90 border-t border-gray-800 transition"
+            >
+              ¿Querés ver las historias en vivo? Abrí @gjbross.clo en Instagram ↗
+            </a>
+          </div>
+
+          {/* Acceso Colaboradores */}
+          <div className="pt-2 flex flex-col items-center gap-3">
+            <button
+              onClick={() => setVista('login')}
+              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-gray-900 hover:bg-gray-800 border border-gray-700/80 text-gray-300 hover:text-white text-xs font-black uppercase tracking-widest transition flex items-center justify-center gap-2"
+            >
+              <span>🔒</span> Acceso Colaboradores
+            </button>
+            <p className="text-[10px] text-gray-600 uppercase tracking-widest">GJBROSS • gjbross.com.ar</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (vista === 'tienda') {
     return (
       <div className="min-h-screen bg-gray-900 flex flex-col p-2 lg:p-8 relative">
         {loading && <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center"><div className="text-white font-black text-2xl animate-pulse flex flex-col items-center gap-4"><span className="text-4xl">⏳</span> Redirigiendo a Mercado Pago...</div></div>}
         <div className="w-full max-w-6xl mx-auto">
-          <div className="text-center mb-6 pt-4"><h1 className="text-4xl md:text-5xl font-black text-white tracking-widest uppercase shadow-black drop-shadow-lg">GJBROSS</h1><p className="text-[#009EE3] font-bold mt-1 tracking-widest uppercase">BOLETERÍA OFICIAL ONLINE</p></div>
+          <div className="flex justify-start mb-1 pt-2">
+            <button onClick={() => { setVista('inicio'); window.history.replaceState({}, document.title, '/'); }} className="bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white text-xs font-black uppercase px-3.5 py-2 rounded-xl border border-gray-700 transition">
+              ← Inicio
+            </button>
+          </div>
+          <div className="text-center mb-6 pt-2"><h1 className="text-4xl md:text-5xl font-black text-white tracking-widest uppercase shadow-black drop-shadow-lg">GJBROSS</h1><p className="text-[#009EE3] font-bold mt-1 tracking-widest uppercase">BOLETERÍA OFICIAL ONLINE</p></div>
           <div className="flex gap-2 mb-6 max-w-md mx-auto bg-gray-800 p-2 rounded-2xl shadow-lg border border-gray-700">
             <button onClick={() => { setTabTienda('entradas'); setBoxSeleccionado(null); }} className={`flex-1 py-3 rounded-xl font-black uppercase transition ${tabTienda === 'entradas' ? 'bg-[#009EE3] text-white shadow-md' : 'text-gray-400 hover:text-white'}`}>🎫 Entradas</button>
             <button onClick={() => setTabTienda('boxes')} className={`flex-1 py-3 rounded-xl font-black uppercase transition ${tabTienda === 'boxes' ? 'bg-red-600 text-white shadow-md' : 'text-gray-400 hover:text-white'}`}>🛋️ Boxes VIP</button>
@@ -1045,6 +1288,9 @@ function App() {
             <input type="password" id="password" className="w-full px-4 py-3 rounded-lg bg-gray-700 text-white focus:outline-none" placeholder="********" required />
             <button type="submit" disabled={loading} className="w-full bg-purple-600 hover:bg-purple-700 text-white font-black py-3 rounded-lg shadow-lg">ENTRAR AL SISTEMA</button>
           </form>
+          <button type="button" onClick={() => { setVista('inicio'); window.history.replaceState({}, document.title, '/'); }} className="w-full mt-4 text-xs text-gray-400 hover:text-white font-bold uppercase tracking-wider py-2 transition">
+            ← Volver a la Página Principal
+          </button>
         </div>
       </div>
     );
@@ -1185,6 +1431,42 @@ function App() {
               </div>
               <div className="bg-gray-800 p-6 rounded-2xl border border-gray-700 lg:col-span-2 shadow-xl space-y-6">
                 <div className="bg-gray-900 p-6 rounded-2xl border border-red-900"><h2 className="text-lg font-black uppercase text-red-400 mb-4 flex items-center">📝 Cuentas Corrientes (Fiados)</h2>{Object.keys(deudores).length === 0 ? <p className="text-gray-500 text-sm font-bold uppercase">Nadie debe plata.</p> : <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">{Object.entries(deudores).map(([cliente, data]) => (<div key={cliente} className="bg-gray-800 p-4 rounded-xl border border-gray-700 flex flex-col justify-between"><div><div className="flex justify-between items-start mb-2"><span className="font-black text-white uppercase text-lg leading-tight pr-2">{cliente}</span><span className="font-black text-red-400 text-xl">-${data.total}</span></div><p className="text-xs text-gray-400 italic mb-4 line-clamp-3">{data.items.map(i => `${i.cantidad}x ${i.nombre} (${i.horaVenta || '--:--'})`).join(', ')}</p></div><button onClick={() => saldarDeuda(cliente, data.tickets, data.total)} className="w-full bg-green-600 hover:bg-green-500 py-3 rounded-lg font-black text-sm uppercase transition shadow-[0_0_10px_rgba(34,197,94,0.3)]">Cobrar Deuda</button></div>))}</div>}</div>
+                <div className="bg-gray-900 p-6 rounded-2xl border border-pink-900/70 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <h2 className="text-lg font-black uppercase text-pink-400">📸 Historias de la Portada (Estilo IG)</h2>
+                      <p className="text-xs text-gray-400">Se muestran en círculos arriba en gjbross.com.ar</p>
+                    </div>
+                    <span className="text-xs bg-pink-900/40 text-pink-300 px-2.5 py-1 rounded font-bold self-start sm:self-auto">Activas: {historiasWeb.length}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      maxLength={16}
+                      placeholder="Título corto (Ej: SÁBADO 19, BOXES)"
+                      value={tituloHistoria}
+                      onChange={e => setTituloHistoria(e.target.value)}
+                      className="flex-1 bg-gray-800 border border-gray-700 px-3 py-2.5 rounded-xl text-white text-xs font-bold uppercase focus:outline-none focus:border-pink-500"
+                    />
+                    <label className="bg-gradient-to-r from-pink-600 to-purple-600 hover:opacity-90 text-white text-xs px-4 py-2.5 rounded-xl font-black uppercase cursor-pointer shadow-lg transition active:scale-95 text-center">
+                      ➕ Subir Historia
+                      <input type="file" accept="image/*" onChange={subirHistoriaWeb} className="hidden" />
+                    </label>
+                  </div>
+                  {historiasWeb.length === 0 ? (
+                    <p className="text-gray-500 text-xs font-bold uppercase">Todavía no subiste historias para la portada.</p>
+                  ) : (
+                    <div className="flex gap-3 overflow-x-auto pb-1">
+                      {historiasWeb.map(h => (
+                        <div key={h.id} className="relative shrink-0 w-20 flex flex-col items-center gap-1">
+                          <img src={h.imagen_url} alt={h.descripcion || 'Historia'} className="w-16 h-16 rounded-full object-cover border-2 border-pink-500" />
+                          <span className="text-[10px] font-bold text-gray-300 uppercase truncate w-full text-center">{h.descripcion || 'GJBROSS'}</span>
+                          <button type="button" onClick={() => borrarHistoriaWeb(h.id)} className="absolute -top-1 right-1 bg-red-600 hover:bg-red-500 text-white w-5 h-5 rounded-full text-[10px] font-black flex items-center justify-center shadow">✕</button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
                 <div className="bg-gray-900 p-6 rounded-2xl border border-yellow-900 space-y-6">
                   <div>
                     <h2 className="text-lg font-black uppercase text-yellow-500 mb-3 flex items-center justify-between">
