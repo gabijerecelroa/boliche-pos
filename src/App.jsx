@@ -1097,6 +1097,25 @@ function App() {
             </div>
           </div>
 
+          {/* Aviso Solidario Clorinda */}
+          <div className="bg-orange-950/40 border border-orange-500/50 rounded-2xl p-4 sm:p-5 text-center space-y-3 shadow-lg">
+            <span className="inline-block bg-orange-500/20 border border-orange-400/40 text-orange-300 text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full">
+              🤝 Entrada Solidaria • Sáb 19 Dic
+            </span>
+            <p className="text-xs sm:text-sm text-gray-100 leading-relaxed font-medium">
+              Debido a las inundaciones en Clorinda, <b className="text-orange-300">las entradas van a ser gratuitas donando un alimento no perecedero</b>.
+            </p>
+            <a
+              href={'https://wa.me/' + WHATSAPP_SOPORTE + '?text=' + encodeURIComponent('Hola GJBROSS! Quiero coordinar una donación de alimento no perecedero para las entradas solidarias.')}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 bg-green-600 hover:bg-green-500 text-white font-black py-2.5 px-4 rounded-xl uppercase text-[11px] tracking-wider shadow transition active:scale-95"
+            >
+              💬 Coordinar donación por WhatsApp
+            </a>
+          </div>
+          {/* Fin Aviso Solidario Clorinda */}
+
           {/* Botón Principal: Tienda / Boletería Online */}
           <button
             onClick={irATienda}
