@@ -58,7 +58,7 @@ function App() {
   const [boxStock, setBoxStock] = useState(10);
   const [dniBusquedaWeb, setDniBusquedaWeb] = useState('');
   const [buscandoQrWeb, setBuscandoQrWeb] = useState(false);
-  const WHATSAPP_SOPORTE = '5493718000000'; // <-- Puedes cambiar este número cuando quieras
+  const WHATSAPP_SOPORTE = '5493718661816'; // <-- Puedes cambiar este número cuando quieras
 
   const [precioG, setPrecioG] = useState(5000);
   const [precioV, setPrecioV] = useState(10000);
@@ -374,6 +374,10 @@ function App() {
     window.addEventListener('online', goOnline); window.addEventListener('offline', goOffline);
     return () => { window.removeEventListener('online', goOnline); window.removeEventListener('offline', goOffline); };
   }, []);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [vista]);
 
   const cargarDatos = async () => {
     if (!navigator.onLine) return; 
@@ -1102,7 +1106,7 @@ function App() {
               <div>
                 <span className="inline-block bg-black/30 text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full mb-2">Acceso Oficial QR</span>
                 <h2 className="text-2xl font-black uppercase tracking-wide text-white leading-tight">🎫 Entrar a la Tienda</h2>
-                <p className="text-xs text-white/90 font-semibold mt-1">Entradas QR • Conservadora + 6 Entradas • Boxes VIP</p>
+                <p className="text-xs text-white/90 font-semibold mt-1">Entrada QR y Boxes</p>
               </div>
               <span className="text-3xl font-black text-white/90 shrink-0">→</span>
             </div>
@@ -1146,15 +1150,15 @@ function App() {
             </a>
           </div>
 
-          {/* Acceso Colaboradores */}
-          <div className="pt-2 flex flex-col items-center gap-3">
+          {/* Pie discreto y acceso colaboradores */}
+          <div className="pt-6 pb-2 flex flex-col items-center gap-1.5">
+            <p className="text-[10px] text-gray-600 uppercase tracking-widest">GJBROSS • gjbross.com.ar</p>
             <button
               onClick={() => setVista('login')}
-              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-gray-900 hover:bg-gray-800 border border-gray-700/80 text-gray-300 hover:text-white text-xs font-black uppercase tracking-widest transition flex items-center justify-center gap-2"
+              className="text-[10px] text-gray-700 hover:text-gray-400 tracking-wider transition py-1 px-2"
             >
-              <span>🔒</span> Acceso Colaboradores
+              Acceso colaboradores
             </button>
-            <p className="text-[10px] text-gray-600 uppercase tracking-widest">GJBROSS • gjbross.com.ar</p>
           </div>
         </div>
       </div>
@@ -1174,7 +1178,7 @@ function App() {
           <div className="text-center mb-6 pt-2"><h1 className="text-4xl md:text-5xl font-black text-white tracking-widest uppercase shadow-black drop-shadow-lg">GJBROSS</h1><p className="text-[#009EE3] font-bold mt-1 tracking-widest uppercase">BOLETERÍA OFICIAL ONLINE</p></div>
           <div className="flex gap-2 mb-6 max-w-md mx-auto bg-gray-800 p-2 rounded-2xl shadow-lg border border-gray-700">
             <button onClick={() => { setTabTienda('entradas'); setBoxSeleccionado(null); }} className={`flex-1 py-3 rounded-xl font-black uppercase transition ${tabTienda === 'entradas' ? 'bg-[#009EE3] text-white shadow-md' : 'text-gray-400 hover:text-white'}`}>🎫 Entradas</button>
-            <button onClick={() => setTabTienda('boxes')} className={`flex-1 py-3 rounded-xl font-black uppercase transition ${tabTienda === 'boxes' ? 'bg-red-600 text-white shadow-md' : 'text-gray-400 hover:text-white'}`}>🛋️ Boxes VIP</button>
+            <button onClick={() => setTabTienda('boxes')} className={`flex-1 py-3 rounded-xl font-black uppercase transition ${tabTienda === 'boxes' ? 'bg-red-600 text-white shadow-md' : 'text-gray-400 hover:text-white'}`}>🛋️ Boxes</button>
           </div>
 
           {tabTienda === 'entradas' ? (
@@ -1185,26 +1189,17 @@ function App() {
               <form onSubmit={handleComprarEntrada} className="space-y-4">
                 <div><label className="text-xs text-gray-400 font-bold uppercase block mb-1">Nombre y Apellido</label><input type="text" className="w-full px-4 py-3 rounded-xl bg-gray-700 text-white font-bold focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="Ej: Juan Pérez" value={nombreWeb} onChange={e=>setNombreWeb(e.target.value)} required /></div>
                 <div><label className="text-xs text-gray-400 font-bold uppercase block mb-1">WhatsApp / Teléfono</label><input type="tel" className="w-full px-4 py-3 rounded-xl bg-gray-700 text-white font-bold focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="Ej: 3718123456" value={telWeb} onChange={e=>setTelWeb(e.target.value)} required /></div>
-                <div><label className="text-xs text-gray-400 font-bold uppercase block mb-1">Selecciona el Sector</label>
-                  <div className="flex gap-2">
-                    <button type="button" onClick={() => setTipoWeb('general')} className={`flex-1 py-3 px-2 text-xs sm:text-sm leading-tight rounded-xl font-black uppercase transition ${tipoWeb === 'general' ? 'bg-[#009EE3] text-white' : 'bg-gray-700 text-gray-400'}`}>ACCESO QR<br/><span className="text-xs font-normal">${preciosWeb.general}</span></button>
-                    <button type="button" onClick={() => setTipoWeb('vip')} className={`flex-1 py-3 px-2 text-[10px] sm:text-xs leading-tight rounded-xl font-black uppercase transition ${tipoWeb === 'vip' ? 'bg-purple-600 text-white' : 'bg-gray-700 text-gray-400'}`}>COMBO PASE DE CONSERVADORA + 6 ENTRADAS<br/><span className="text-xs font-normal">${preciosWeb.vip}</span></button>
+                <div><label className="text-xs text-gray-400 font-bold uppercase block mb-1">Tipo de Acceso</label>
+                  <div className="w-full py-3 px-4 rounded-xl font-black uppercase bg-[#009EE3] text-white text-center shadow-md">
+                    ACCESO QR<br/><span className="text-xs font-normal">${preciosWeb.general} c/u</span>
                   </div>
                 </div>
-                {tipoWeb === 'vip' ? (
-                  <div className="bg-purple-900/40 border border-purple-500/60 p-4 rounded-xl text-center">
-                    <p className="text-xs font-black text-purple-300 uppercase">🧊 COMBO PASE DE CONSERVADORA + 6 ENTRADAS</p>
-                    <p className="text-[11px] text-gray-200 mt-1 leading-snug">Incluye <b>1 Pase de Conservadora + 6 Entradas</b> en un solo código QR.</p>
-                  </div>
-                ) : (
-                  <div><label className="text-xs text-gray-400 font-bold uppercase block mb-1">Cantidad de Entradas</label>
-                    <div className="flex items-center shadow-inner rounded-xl overflow-hidden"><button type="button" onClick={() => setCantWeb(Math.max(1, cantWeb - 1))} className="bg-gray-600 w-1/3 py-3 font-black text-2xl text-white">-</button><input type="number" className="w-1/3 bg-gray-700 py-3 text-center font-black text-2xl text-white focus:outline-none" value={cantWeb} readOnly /><button type="button" onClick={() => setCantWeb(cantWeb + 1)} className="bg-gray-600 w-1/3 py-3 font-black text-2xl text-white">+</button></div>
-                  </div>
-                )}
+                <div><label className="text-xs text-gray-400 font-bold uppercase block mb-1">Cantidad de Entradas</label>
+                  <div className="flex items-center shadow-inner rounded-xl overflow-hidden"><button type="button" onClick={() => setCantWeb(Math.max(1, cantWeb - 1))} className="bg-gray-600 w-1/3 py-3 font-black text-2xl text-white">-</button><input type="number" className="w-1/3 bg-gray-700 py-3 text-center font-black text-2xl text-white focus:outline-none" value={cantWeb} readOnly /><button type="button" onClick={() => setCantWeb(cantWeb + 1)} className="bg-gray-600 w-1/3 py-3 font-black text-2xl text-white">+</button></div>
+                </div>
                 <div className="bg-black/50 p-4 rounded-xl border border-gray-600 text-center">
                   <span className="text-sm font-bold text-gray-400 block uppercase mb-1">Total a Pagar</span>
-                  <span className="text-4xl font-black text-green-400">${tipoWeb === 'vip' ? preciosWeb.vip : preciosWeb.general * cantWeb}</span>
-                  {tipoWeb === 'vip' && <span className="text-[11px] font-bold text-purple-300 block mt-1 uppercase">COMBO PASE DE CONSERVADORA + 6 ENTRADAS</span>}
+                  <span className="text-4xl font-black text-green-400">${preciosWeb.general * cantWeb}</span>
                 </div>
                 <button type="submit" disabled={loading} className="w-full bg-[#009EE3] hover:bg-[#008ACA] text-white font-black py-4 rounded-xl shadow-lg transition active:scale-95 uppercase">💳 Pagar con Mercado Pago</button>
               </form>
