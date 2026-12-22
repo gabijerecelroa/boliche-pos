@@ -538,7 +538,7 @@ function App() {
     };
     localStorage.setItem('compra_pendiente', JSON.stringify(datosCompra));
     ejecutarPagoMP(
-      esCombo ? 'COMBO PASE DE CONSERVADORA + 6 ENTRADAS GJBROSS' : 'ACCESO QR GJBROSS',
+      esCombo ? 'PASE CONSERVADORA GJBROSS' : 'ACCESO QR GJBROSS',
       totalPagar,
       esCombo ? 1 : cantWeb,
       tipoWeb,
@@ -691,7 +691,7 @@ function App() {
       if (qrData.tipo_pase === 'vip') {
         ctx.fillStyle = '#4ade80';
         ctx.font = 'bold 38px sans-serif';
-        ctx.fillText('COMBO PASE DE CONSERVADORA + 6 ENTRADAS', 540, 795, 920);
+        ctx.fillText('PASE CONSERVADORA', 540, 795, 920);
 
         ctx.fillStyle = '#fbbf24';
         ctx.font = 'bold 62px sans-serif';
@@ -955,7 +955,7 @@ function App() {
             <div className="flex justify-between border-b border-gray-800 pb-2"><span className="text-gray-400 font-bold uppercase">Titular:</span><span className="font-black text-white uppercase text-right">{qrGenerado.nombre}</span></div>
             {qrGenerado.dni && <div className="flex justify-between border-b border-gray-800 pb-2"><span className="text-gray-400 font-bold uppercase">DNI:</span><span className="font-black text-white">{qrGenerado.dni}</span></div>}
             {qrGenerado.tel && <div className="flex justify-between border-b border-gray-800 pb-2"><span className="text-gray-400 font-bold uppercase">WhatsApp:</span><span className="font-black text-white">{qrGenerado.tel}</span></div>}
-            <div className="flex justify-between border-b border-gray-800 pb-2"><span className="text-gray-400 font-bold uppercase">Tipo de Pase:</span><span className="font-black text-yellow-400 uppercase">{qrGenerado.tipo_pase === 'box' ? `🛋️ ${qrGenerado.box_nombre || 'BOX VIP'}` : (qrGenerado.tipo_pase === 'vip' ? '🧊 COMBO PASE DE CONSERVADORA + 6 ENTRADAS' : '🎫 ACCESO QR')}</span></div>
+            <div className="flex justify-between border-b border-gray-800 pb-2"><span className="text-gray-400 font-bold uppercase">Tipo de Pase:</span><span className="font-black text-yellow-400 uppercase">{qrGenerado.tipo_pase === 'box' ? `🛋️ ${qrGenerado.box_nombre || 'BOX VIP'}` : (qrGenerado.tipo_pase === 'vip' ? '🧊 PASE CONSERVADORA' : '🎫 ACCESO QR')}</span></div>
             <div className="flex justify-between border-b border-gray-800 pb-2"><span className="text-gray-400 font-bold uppercase">Capacidad:</span><span className="font-black text-green-400">{qrGenerado.tipo_pase === 'vip' ? `1 Pase de Conservadora + ${qrGenerado.cantidad} ${Number(qrGenerado.cantidad) === 1 ? 'Entrada' : 'Entradas'}` : `${qrGenerado.cantidad} ${Number(qrGenerado.cantidad) === 1 ? 'Persona' : 'Personas'}`}</span></div>
             <div className="flex justify-between"><span className="text-gray-400 font-bold uppercase">Código Único:</span><span className="font-black text-purple-400 bg-purple-900/30 px-2 py-0.5 rounded">{qrGenerado.codigo}</span></div>
             {qrGenerado.tipo_pase === 'box' && qrGenerado.box_desc && (
@@ -1209,16 +1209,25 @@ function App() {
                 <div><label className="text-xs text-gray-400 font-bold uppercase block mb-1">Nombre y Apellido</label><input type="text" className="w-full px-4 py-3 rounded-xl bg-gray-700 text-white font-bold focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="Ej: Juan Pérez" value={nombreWeb} onChange={e=>setNombreWeb(e.target.value)} required /></div>
                 <div><label className="text-xs text-gray-400 font-bold uppercase block mb-1">WhatsApp / Teléfono</label><input type="tel" className="w-full px-4 py-3 rounded-xl bg-gray-700 text-white font-bold focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="Ej: 3718123456" value={telWeb} onChange={e=>setTelWeb(e.target.value)} required /></div>
                 <div><label className="text-xs text-gray-400 font-bold uppercase block mb-1">Tipo de Acceso</label>
-                  <div className="w-full py-3 px-4 rounded-xl font-black uppercase bg-[#009EE3] text-white text-center shadow-md">
-                    ACCESO QR<br/><span className="text-xs font-normal">${preciosWeb.general} c/u</span>
+                  <div className="flex gap-2">
+                    <button type="button" onClick={() => setTipoWeb('general')} className={`flex-1 py-3 px-2 text-xs sm:text-sm leading-tight rounded-xl font-black uppercase transition ${tipoWeb === 'general' ? 'bg-[#009EE3] text-white shadow-md' : 'bg-gray-700 text-gray-400'}`}>ACCESO QR<br/><span className="text-xs font-normal">${preciosWeb.general}</span></button>
+                    <button type="button" onClick={() => setTipoWeb('vip')} className={`flex-1 py-3 px-2 text-xs sm:text-sm leading-tight rounded-xl font-black uppercase transition ${tipoWeb === 'vip' ? 'bg-purple-600 text-white shadow-md' : 'bg-gray-700 text-gray-400'}`}>PASE CONSERVADORA<br/><span className="text-xs font-normal">${preciosWeb.vip}</span></button>
                   </div>
                 </div>
-                <div><label className="text-xs text-gray-400 font-bold uppercase block mb-1">Cantidad de Entradas</label>
-                  <div className="flex items-center shadow-inner rounded-xl overflow-hidden"><button type="button" onClick={() => setCantWeb(Math.max(1, cantWeb - 1))} className="bg-gray-600 w-1/3 py-3 font-black text-2xl text-white">-</button><input type="number" className="w-1/3 bg-gray-700 py-3 text-center font-black text-2xl text-white focus:outline-none" value={cantWeb} readOnly /><button type="button" onClick={() => setCantWeb(cantWeb + 1)} className="bg-gray-600 w-1/3 py-3 font-black text-2xl text-white">+</button></div>
-                </div>
+                {tipoWeb === 'vip' ? (
+                  <div className="bg-purple-900/40 border border-purple-500/60 p-4 rounded-xl text-center">
+                    <p className="text-xs font-black text-purple-300 uppercase">🧊 PASE CONSERVADORA</p>
+                    <p className="text-[11px] text-gray-200 mt-1 leading-snug">Incluye <b>1 Pase Conservadora</b> en tu código QR de acceso.</p>
+                  </div>
+                ) : (
+                  <div><label className="text-xs text-gray-400 font-bold uppercase block mb-1">Cantidad de Entradas</label>
+                    <div className="flex items-center shadow-inner rounded-xl overflow-hidden"><button type="button" onClick={() => setCantWeb(Math.max(1, cantWeb - 1))} className="bg-gray-600 w-1/3 py-3 font-black text-2xl text-white">-</button><input type="number" className="w-1/3 bg-gray-700 py-3 text-center font-black text-2xl text-white focus:outline-none" value={cantWeb} readOnly /><button type="button" onClick={() => setCantWeb(cantWeb + 1)} className="bg-gray-600 w-1/3 py-3 font-black text-2xl text-white">+</button></div>
+                  </div>
+                )}
                 <div className="bg-black/50 p-4 rounded-xl border border-gray-600 text-center">
                   <span className="text-sm font-bold text-gray-400 block uppercase mb-1">Total a Pagar</span>
-                  <span className="text-4xl font-black text-green-400">${preciosWeb.general * cantWeb}</span>
+                  <span className="text-4xl font-black text-green-400">${tipoWeb === 'vip' ? preciosWeb.vip : preciosWeb.general * cantWeb}</span>
+                  {tipoWeb === 'vip' && <span className="text-[11px] font-bold text-purple-300 block mt-1 uppercase">PASE CONSERVADORA</span>}
                 </div>
                 <button type="submit" disabled={loading} className="w-full bg-[#009EE3] hover:bg-[#008ACA] text-white font-black py-4 rounded-xl shadow-lg transition active:scale-95 uppercase">💳 Pagar con Mercado Pago</button>
               </form>
