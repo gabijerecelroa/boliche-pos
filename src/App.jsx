@@ -526,7 +526,7 @@ function App() {
     if (!nombreWeb.trim() || telLimpio.length < 6) return alert("Por favor completa tu Nombre y un número de teléfono válido");
     setLoading(true);
     const esCombo = tipoWeb === 'vip';
-    const cantFinal = esCombo ? 6 : cantWeb;
+    const cantFinal = esCombo ? 1 : cantWeb;
     const totalPagar = esCombo ? preciosWeb.vip : preciosWeb.general * cantWeb;
     const datosCompra = { 
       nombre: nombreWeb.trim(), 
@@ -699,7 +699,7 @@ function App() {
 
         ctx.fillStyle = '#ffffff';
         ctx.font = '42px sans-serif';
-        ctx.fillText(`1 Pase de Conservadora + ${Number(qrData.cantidad) || 1} ${(Number(qrData.cantidad) || 1) === 1 ? 'Entrada' : 'Entradas'}`, 540, 955, 920);
+        ctx.fillText('Válido para 1 Conservadora', 540, 955, 920);
       } else {
         ctx.fillStyle = '#fbbf24';
         ctx.font = 'bold 64px sans-serif';
@@ -956,7 +956,7 @@ function App() {
             {qrGenerado.dni && <div className="flex justify-between border-b border-gray-800 pb-2"><span className="text-gray-400 font-bold uppercase">DNI:</span><span className="font-black text-white">{qrGenerado.dni}</span></div>}
             {qrGenerado.tel && <div className="flex justify-between border-b border-gray-800 pb-2"><span className="text-gray-400 font-bold uppercase">WhatsApp:</span><span className="font-black text-white">{qrGenerado.tel}</span></div>}
             <div className="flex justify-between border-b border-gray-800 pb-2"><span className="text-gray-400 font-bold uppercase">Tipo de Pase:</span><span className="font-black text-yellow-400 uppercase">{qrGenerado.tipo_pase === 'box' ? `🛋️ ${qrGenerado.box_nombre || 'BOX VIP'}` : (qrGenerado.tipo_pase === 'vip' ? '🧊 PASE CONSERVADORA' : '🎫 ACCESO QR')}</span></div>
-            <div className="flex justify-between border-b border-gray-800 pb-2"><span className="text-gray-400 font-bold uppercase">Capacidad:</span><span className="font-black text-green-400">{qrGenerado.tipo_pase === 'vip' ? `1 Pase de Conservadora + ${qrGenerado.cantidad} ${Number(qrGenerado.cantidad) === 1 ? 'Entrada' : 'Entradas'}` : `${qrGenerado.cantidad} ${Number(qrGenerado.cantidad) === 1 ? 'Persona' : 'Personas'}`}</span></div>
+            <div className="flex justify-between border-b border-gray-800 pb-2"><span className="text-gray-400 font-bold uppercase">Capacidad:</span><span className="font-black text-green-400">{qrGenerado.tipo_pase === 'vip' ? '1 Pase Conservadora' : `${qrGenerado.cantidad} ${Number(qrGenerado.cantidad) === 1 ? 'Persona' : 'Personas'}`}</span></div>
             <div className="flex justify-between"><span className="text-gray-400 font-bold uppercase">Código Único:</span><span className="font-black text-purple-400 bg-purple-900/30 px-2 py-0.5 rounded">{qrGenerado.codigo}</span></div>
             {qrGenerado.tipo_pase === 'box' && qrGenerado.box_desc && (
               <div className="pt-3 mt-2 border-t border-gray-800">
