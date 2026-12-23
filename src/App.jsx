@@ -1106,7 +1106,7 @@ function App() {
               <div>
                 <span className="inline-block bg-black/30 text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full mb-2">Acceso Oficial QR</span>
                 <h2 className="text-2xl font-black uppercase tracking-wide text-white leading-tight">🎫 Entrar a la Tienda</h2>
-                <p className="text-xs text-white/90 font-semibold mt-1">Entrada QR y Boxes</p>
+                <p className="text-xs text-white/90 font-semibold mt-1">Entrada QR, Pase Conservadora y Boxes</p>
               </div>
               <span className="text-3xl font-black text-white/90 shrink-0">→</span>
             </div>
