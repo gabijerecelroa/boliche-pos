@@ -254,33 +254,40 @@ function App() {
       }]);
     }
     
+    let boxNombreFinal = pendiente.box_nombre || '';
+    let boxDescFinal = pendiente.box_desc || '';
+
     if (tipo === 'box') {
-      await supabase.from('reservas_boxes').insert([{ 
-        sesion_id: sId, 
-        nombre_cliente: `${pendiente.nombre}${pendiente.tel ? ' | Tel: ' + pendiente.tel : ''}`, 
-        box_nombre: `${pendiente.box_nombre || 'BOX VIP'} [QR: ${codigo}]`, 
-        descripcion: pendiente.box_desc || '10 PULSERAS + MESA BOX', 
-        estado: 'pendiente', 
-        fecha: hora 
-      }]);
       if (pendiente.box_id) {
-        const { data: bxActual } = await supabase.from('boxes_web').select('stock').eq('id', pendiente.box_id).single();
-        if (bxActual && bxActual.stock > 0) {
-          await supabase.from('boxes_web').update({ stock: bxActual.stock - 1 }).eq('id', pendiente.box_id);
+        const { data: bxActual } = await supabase.from('boxes_web').select('nombre, descripcion, stock').eq('id', pendiente.box_id).single();
+        if (bxActual) {
+          if (!boxNombreFinal && bxActual.nombre) boxNombreFinal = bxActual.nombre;
+          if (!boxDescFinal && bxActual.descripcion) boxDescFinal = bxActual.descripcion;
+          if (bxActual.stock > 0) {
+            await supabase.from('boxes_web').update({ stock: bxActual.stock - 1 }).eq('id', pendiente.box_id);
+          }
         }
       }
+      await supabase.from('reservas_boxes').insert([{
+        sesion_id: sId,
+        nombre_cliente: `${pendiente.nombre}${pendiente.tel ? ' | Tel: ' + pendiente.tel : ''}`,
+        box_nombre: `${boxNombreFinal || 'BOX VIP'} [QR: ${codigo}]`,
+        descripcion: boxDescFinal || '10 PULSERAS + MESA BOX',
+        estado: 'pendiente',
+        fecha: hora
+      }]);
     }
 
-    return { 
-      nombre: pendiente.nombre, 
-      dni: pendiente.dni || '', 
-      tel: pendiente.tel || '', 
-      cantidad: cantNum, 
-      codigo, 
-      tipo_pase: tipo, 
-      fiesta: fiestaNombre, 
-      box_nombre: pendiente.box_nombre || '',
-      box_desc: pendiente.box_desc || '' 
+    return {
+      nombre: pendiente.nombre,
+      dni: pendiente.dni || '',
+      tel: pendiente.tel || '',
+      cantidad: cantNum,
+      codigo,
+      tipo_pase: tipo,
+      fiesta: fiestaNombre,
+      box_nombre: boxNombreFinal,
+      box_desc: boxDescFinal
     };
   };
 
@@ -320,7 +327,11 @@ function App() {
 
         // Si cambió de navegador (ej: de Instagram a Chrome), recuperamos los datos de la URL
         if (!pendiente && params.get('external_reference')) {
-          try { pendiente = JSON.parse(atob(params.get('external_reference'))); } catch (e) {}
+          try {
+            const bin = atob(params.get('external_reference'));
+            const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+            pendiente = JSON.parse(new TextDecoder().decode(bytes));
+          } catch (e) {}
         }
 
         // Validamos con MP y si aún faltan datos los recuperamos de la metadata de MP
